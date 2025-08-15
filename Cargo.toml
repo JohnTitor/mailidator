@@ -1,0 +1,18 @@
+[package]
+name = "mailidator"
+version = "0.1.0"
+edition = "2024"
+description = "A lightweight Rust library for checking email address misspellings"
+license = "Apache-2.0"
+repository = "https://github.com/yourusername/mailidator"
+keywords = ["email", "spell-check", "validation", "typo", "correction"]
+categories = ["text-processing", "web-programming"]
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"], optional = true }
+
+[features]
+default = []
+serde = ["dep:serde"]
+
+[dev-dependencies]
