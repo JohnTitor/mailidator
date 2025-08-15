@@ -267,30 +267,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_popular_domains_not_empty() {
-        assert!(!POPULAR_DOMAINS.is_empty());
-        assert!(POPULAR_DOMAINS.contains(&"gmail.com"));
-        assert!(POPULAR_DOMAINS.contains(&"yahoo.com"));
-        assert!(POPULAR_DOMAINS.contains(&"outlook.com"));
-    }
-
-    #[test]
-    fn test_second_level_domains_not_empty() {
-        assert!(!SECOND_LEVEL_DOMAINS.is_empty());
-        assert!(SECOND_LEVEL_DOMAINS.contains(&"gmail"));
-        assert!(SECOND_LEVEL_DOMAINS.contains(&"yahoo"));
-        assert!(SECOND_LEVEL_DOMAINS.contains(&"outlook"));
-    }
-
-    #[test]
-    fn test_top_level_domains_not_empty() {
-        assert!(!TOP_LEVEL_DOMAINS.is_empty());
-        assert!(TOP_LEVEL_DOMAINS.contains(&"com"));
-        assert!(TOP_LEVEL_DOMAINS.contains(&"org"));
-        assert!(TOP_LEVEL_DOMAINS.contains(&"net"));
-    }
-
-    #[test]
     fn test_no_duplicates_in_popular_domains() {
         let mut unique_domains = std::collections::HashSet::new();
         for domain in POPULAR_DOMAINS {

@@ -2,15 +2,6 @@
 
 A lightweight Rust library for checking email address misspellings and suggesting corrections.
 
-## Features
-
-- ⚡️ **Lightning fast**: Uses Sift3 algorithm for fast and accurate string distance calculation
-- 🔋 **Updated**: Built-in popular domains and modern TLDs, regularly updated
-- 🚀 **Lightweight**: Zero external dependencies (except optional serde)
-- 💙 **Type-safe**: Written in Rust with strong type safety
-- ⚙️ **Extensible**: Supports custom domains and configuration
-- 🔨 **Easy to use**: Simple and intuitive API
-
 ## Installation
 
 Add this to your `Cargo.toml`:
@@ -130,14 +121,6 @@ This library supports the following popular domains:
 - Regional variations (.co.uk, .co.jp, etc.)
 - Corporate and educational domains
 
-## Algorithm
-
-This library uses the **Sift3 string distance algorithm** with the following characteristics:
-
-- Fast and memory efficient
-- Properly detects typos and character swaps
-- Popularity-based bias that prioritizes more common domains
-
 ## API Reference
 
 ### `Mailidator`
@@ -179,26 +162,6 @@ pub struct Config {
     pub top_level_domains: Vec<String>,    // Top-level domains
     pub threshold: f64,                    // String distance threshold (0.0-1.0)
 }
-```
-
-## Testing
-
-```bash
-# Run all tests
-cargo test
-
-# Run specific test
-cargo test test_gmail_suggestion
-
-# Run integration tests
-cargo test --test integration_tests
-```
-
-## Run Examples
-
-```bash
-# Basic usage example
-cargo run --example basic_usage
 ```
 
 ## License

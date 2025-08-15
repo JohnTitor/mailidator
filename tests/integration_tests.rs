@@ -68,10 +68,7 @@ fn test_outlook_hotmail_typos() {
 
     for input in flexible_cases {
         let suggestion = checker.check(input);
-        assert!(
-            suggestion.is_some(),
-            "Expected some suggestion for {input}"
-        );
+        assert!(suggestion.is_some(), "Expected some suggestion for {input}");
         // Just ensure we get a reasonable domain back
         let suggestion = suggestion.unwrap();
         let domain = suggestion.domain();
@@ -126,9 +123,11 @@ fn test_invalid_email_formats() {
 
 #[test]
 fn test_custom_configuration() {
-    let mut config = Config::default();
-    config.domains = vec!["example.com".to_string(), "test.com".to_string()];
-    config.threshold = 0.7; // More lenient threshold
+    let config = Config {
+        domains: vec!["example.com".to_string(), "test.com".to_string()],
+        threshold: 0.7,
+        ..Default::default()
+    };
 
     let checker = Mailidator::new(config);
 
@@ -195,8 +194,10 @@ fn test_very_long_domains() {
 #[test]
 fn test_threshold_sensitivity() {
     // Test with very strict threshold
-    let mut config = Config::default();
-    config.threshold = 0.1; // Very strict
+    let config = Config {
+        threshold: 0.1, // Very strict
+        ..Default::default()
+    };
     let strict_checker = Mailidator::new(config);
 
     // Should not suggest for relatively different domains
@@ -204,8 +205,10 @@ fn test_threshold_sensitivity() {
     assert!(suggestion.is_none());
 
     // Test with loose threshold
-    let mut config = Config::default();
-    config.threshold = 0.8; // Very loose
+    let config = Config {
+        threshold: 0.8, // Very loose
+        ..Default::default()
+    };
     let loose_checker = Mailidator::new(config);
 
     // Should suggest even for quite different domains

@@ -124,19 +124,17 @@ fn distance_unicode(s1: &str, s2: &str) -> f64 {
                 let end2 = (c2 + OFFSET_THRESHOLD + 1).min(len2);
 
                 // Look for s1[c1] in s2 range
-                for i in start2..end2 {
-                    if s1_chars[c1] == s2_chars[i] {
-                        c2 = i;
-                        break;
-                    }
-                }
-
-                // Look for s2[c2] in s1 range
-                for i in start1..end1 {
-                    if s2_chars[c2] == s1_chars[i] {
-                        c1 = i;
-                        break;
-                    }
+                if let Some(pos) = s2_chars[start2..end2]
+                    .iter()
+                    .position(|&ch| ch == s1_chars[c1])
+                {
+                    c2 = start2 + pos;
+                } else if let Some(pos) = s1_chars[start1..end1]
+                    .iter()
+                    .position(|&ch| ch == s2_chars[c2])
+                {
+                    // Look for s2[c2] in s1 range
+                    c1 = start1 + pos;
                 }
             }
         }
