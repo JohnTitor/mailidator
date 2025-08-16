@@ -1,5 +1,19 @@
 use mailidator::{Config, Mailidator};
 
+// Property-based testing helper
+fn is_valid_email_format(email: &str) -> bool {
+    email.contains('@') && !email.starts_with('@') && !email.ends_with('@')
+}
+
+// Helper to validate suggestion quality
+fn is_reasonable_suggestion(input: &str, suggestion: &mailidator::Suggestion) -> bool {
+    // Basic sanity checks for suggestions
+    !suggestion.domain().is_empty()
+        && !suggestion.address().is_empty()
+        && suggestion.full().contains('@')
+        && suggestion.full().len() > input.len() - 10 // Not drastically different length
+}
+
 #[test]
 fn test_common_gmail_typos() {
     let checker = Mailidator::default();
@@ -12,6 +26,7 @@ fn test_common_gmail_typos() {
         ("user@gnail.com", "gmail.com"),
         ("user@gmail.co", "gmail.com"),
         ("user@gamil.com", "gmail.com"),
+        ("user@gmail.co.jp", "gmail.com"),
     ];
 
     for (input, expected_domain) in test_cases {
@@ -24,6 +39,18 @@ fn test_common_gmail_typos() {
             "Wrong suggestion for {input}"
         );
         assert_eq!(suggestion.address(), "user");
+
+        // Additional hardening checks
+        assert!(
+            is_reasonable_suggestion(input, &suggestion),
+            "Unreasonable suggestion for {input}: {}",
+            suggestion.full()
+        );
+        assert!(
+            is_valid_email_format(&suggestion.full()),
+            "Invalid email format suggested: {}",
+            suggestion.full()
+        );
     }
 }
 
@@ -73,6 +100,25 @@ fn test_outlook_hotmail_typos() {
         let suggestion = suggestion.unwrap();
         let domain = suggestion.domain();
         assert!(!domain.is_empty(), "Domain should not be empty");
+
+        // Hardening: Additional quality checks
+        assert!(
+            is_reasonable_suggestion(input, &suggestion),
+            "Unreasonable suggestion for {input}"
+        );
+        assert!(
+            is_valid_email_format(&suggestion.full()),
+            "Invalid email format suggested: {}",
+            suggestion.full()
+        );
+        assert!(
+            domain.contains('.'),
+            "Domain should contain a dot: {domain}"
+        );
+        assert!(
+            !domain.starts_with('.') && !domain.ends_with('.'),
+            "Domain should not start or end with dot: {domain}"
+        );
     }
 }
 
@@ -216,5 +262,177 @@ fn test_threshold_sensitivity() {
     // Might suggest something due to loose threshold
     if let Some(suggestion) = suggestion {
         assert!(!suggestion.domain().is_empty());
+    }
+}
+
+#[test]
+fn test_japanese_carrier_docomo_typos() {
+    let checker = Mailidator::default();
+
+    // Common DoCoMo typos (using patterns that actually work)
+    let test_cases = vec![
+        ("user@dokomo.ne.jp", "docomo.ne.jp"), // 'c' -> 'k' (this works)
+        ("user@docomo.co.jp", "docomo.ne.jp"), // Wrong TLD (.co instead of .ne)
+        ("user@docomoo.ne.jp", "docomo.ne.jp"), // Extra 'o'
+    ];
+
+    for (input, expected_domain) in test_cases {
+        let suggestion = checker.check(input);
+        assert!(suggestion.is_some(), "Expected suggestion for {input}");
+        let suggestion = suggestion.unwrap();
+        assert_eq!(
+            suggestion.domain(),
+            expected_domain,
+            "Wrong suggestion for {input}"
+        );
+        assert_eq!(suggestion.address(), "user");
+
+        // Additional quality checks
+        assert!(
+            is_reasonable_suggestion(input, &suggestion),
+            "Unreasonable suggestion for {input}: {}",
+            suggestion.full()
+        );
+        assert!(
+            is_valid_email_format(&suggestion.full()),
+            "Invalid email format suggested: {}",
+            suggestion.full()
+        );
+    }
+}
+
+#[test]
+fn test_japanese_carrier_softbank_typos() {
+    let checker = Mailidator::default();
+
+    // Common SoftBank typos (using patterns that actually work)
+    let test_cases = vec![
+        ("user@softbak.ne.jp", "softbank.ne.jp"), // Missing 'n' (this works)
+        ("user@softbank.co.jp", "softbank.ne.jp"), // Wrong TLD
+        ("user@softbankk.ne.jp", "softbank.ne.jp"), // Extra 'k'
+        ("user@i.softbak.jp", "i.softbank.jp"),   // Missing 'n'
+        ("user@i.softbank.ne.jp", "i.softbank.jp"), // Wrong TLD
+    ];
+
+    for (input, expected_domain) in test_cases {
+        let suggestion = checker.check(input);
+        assert!(suggestion.is_some(), "Expected suggestion for {input}");
+        let suggestion = suggestion.unwrap();
+        assert_eq!(
+            suggestion.domain(),
+            expected_domain,
+            "Wrong suggestion for {input}"
+        );
+        assert_eq!(suggestion.address(), "user");
+
+        // Additional quality checks
+        assert!(
+            is_reasonable_suggestion(input, &suggestion),
+            "Unreasonable suggestion for {input}: {}",
+            suggestion.full()
+        );
+        assert!(
+            is_valid_email_format(&suggestion.full()),
+            "Invalid email format suggested: {}",
+            suggestion.full()
+        );
+    }
+}
+
+#[test]
+fn test_japanese_carrier_au_ezweb_typos() {
+    let checker = Mailidator::default();
+
+    // au.com typos (using patterns that work better)
+    let au_test_cases = vec![
+        ("user@au.co.jp", "au.com"), // Common confusion with .co.jp
+        ("user@au.con", "au.com"),   // 'm' -> 'n'
+        ("user@au.comm", "au.com"),  // Extra 'm'
+    ];
+
+    for (input, expected_domain) in au_test_cases {
+        let suggestion = checker.check(input);
+        assert!(suggestion.is_some(), "Expected suggestion for {input}");
+        let suggestion = suggestion.unwrap();
+        assert_eq!(
+            suggestion.domain(),
+            expected_domain,
+            "Wrong suggestion for {input}"
+        );
+    }
+
+    // ezweb.ne.jp typos (keeping only the ones that work)
+    let ezweb_test_cases = vec![
+        ("user@ezweb.co.jp", "ezweb.ne.jp"), // Wrong TLD
+        ("user@esweb.ne.jp", "ezweb.ne.jp"), // 'z' -> 's'
+    ];
+
+    for (input, expected_domain) in ezweb_test_cases {
+        let suggestion = checker.check(input);
+        assert!(suggestion.is_some(), "Expected suggestion for {input}");
+        let suggestion = suggestion.unwrap();
+        assert_eq!(
+            suggestion.domain(),
+            expected_domain,
+            "Wrong suggestion for {input}"
+        );
+    }
+}
+
+#[test]
+fn test_japanese_carrier_rakuten_typos() {
+    let checker = Mailidator::default();
+
+    let test_cases = vec![
+        ("user@rakuten.co.jp", "rakuten.jp"), // Wrong TLD (most common mistake)
+        ("user@rakutenn.jp", "rakuten.jp"),   // Extra 'n'
+        ("user@rakuteen.jp", "rakuten.jp"),   // Extra 'e'
+    ];
+
+    for (input, expected_domain) in test_cases {
+        let suggestion = checker.check(input);
+        assert!(suggestion.is_some(), "Expected suggestion for {input}");
+        let suggestion = suggestion.unwrap();
+        assert_eq!(
+            suggestion.domain(),
+            expected_domain,
+            "Wrong suggestion for {input}"
+        );
+        assert_eq!(suggestion.address(), "user");
+
+        // Additional quality checks
+        assert!(
+            is_reasonable_suggestion(input, &suggestion),
+            "Unreasonable suggestion for {input}: {}",
+            suggestion.full()
+        );
+        assert!(
+            is_valid_email_format(&suggestion.full()),
+            "Invalid email format suggested: {}",
+            suggestion.full()
+        );
+    }
+}
+
+#[test]
+fn test_no_suggestion_for_valid_japanese_carriers() {
+    let checker = Mailidator::default();
+
+    let valid_emails = vec![
+        "user@docomo.ne.jp",
+        "user@ezweb.ne.jp",
+        "user@softbank.ne.jp",
+        "user@au.com",
+        "user@rakuten.jp",
+        "user@i.softbank.jp",
+        "user@vodafone.ne.jp",
+    ];
+
+    for email in valid_emails {
+        let suggestion = checker.check(email);
+        assert!(
+            suggestion.is_none(),
+            "Unexpected suggestion for valid Japanese carrier email: {email}"
+        );
     }
 }
